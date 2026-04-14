@@ -1,0 +1,133 @@
+datasets:
+  - name: "ETTh1"
+    path: "data/ETTh1.csv"
+    target_variable: "OT"  # Oil Temperature
+    freq: "h"
+    description: "Electricity Transformer Temperature - hourly"
+    known_causal_chain:
+      # Physical causality: resistive heating means loads → OT.
+      # At hourly scale an additional feedback exists: OT drives HVAC demand
+      # which in turn drives load, but the primary direction is loads → OT.
+      # We model BOTH directions to capture the feedback loop.
+      - cause: "HUFL"
+        effects: ["OT"]
+        description: "High-use full load resistively heats the transformer oil"
+      - cause: "HULL"
+        effects: ["OT"]
+        description: "High-use light load resistively heats the transformer oil"
+      - cause: "MUFL"
+        effects: ["OT"]
+        description: "Medium-use full load resistively heats the transformer oil"
+      - cause: "MULL"
+        effects: ["OT"]
+        description: "Medium-use light load resistively heats the transformer oil"
+      - cause: "LUFL"
+        effects: ["OT"]
+        description: "Low-use full load resistively heats the transformer oil"
+      - cause: "LULL"
+        effects: ["OT"]
+        description: "Low-use light load resistively heats the transformer oil"
+      - cause: "OT"
+        effects: ["HUFL", "HULL", "MUFL", "MULL", "LUFL", "LULL"]
+        description: "High OT drives HVAC/cooling load (feedback, hourly timescale)"
+
+  - name: "Weather"
+    path: "data/weather.csv"
+    target_variable: "T (degC)"
+    freq: "10min"
+    # Source: Jena Climate 2009–2016 (Max Planck Institute, 14 meteorological
+    # variables at 10-minute intervals).  This is the data underlying the
+    # standard TS-benchmark 'weather' split used in TSlib papers.
+    description: "Jena Climate station - 14 meteorological variables at 10-min"
+    known_causal_chain:
+      # Thermodynamic causal chain (physically defensible):
+      # T directly determines saturation vapor pressure (Clausius-Clapeyron).
+      # Saturation vapor pressure sets the upper bound for VPact and Tdew.
+      # Specific humidity and H2OC are derived from VPact.
+      # Air density (rho) is set by T and p via the ideal gas law.
+      - cause: "T (degC)"
+        effects: ["Tpot (K)", "Tdew (degC)", "VPmax (mbar)", "rho (g/m**3)"]
+        description: >
+          Temperature determines potential temperature, dew point ceiling,
+          saturation vapor pressure (Clausius-Clapeyron), and air density
+          (ideal gas law: rho = p/(R*T)).
+      - cause: "VPmax (mbar)"
+        effects: ["VPact (mbar)", "VPdef (mbar)", "sh (g/kg)", "H2OC (mmol/mol)"]
+        description: >
+          Saturation vapor pressure caps actual vapor pressure; deficiency and
+          specific humidity are derived from VPmax and relative humidity.
+      - cause: "p (mbar)"
+        effects: ["rho (g/m**3)", "Tpot (K)"]
+        description: >
+          Pressure contributes to air density and to potential temperature
+          (theta = T*(p0/p)^(R/cp)).
+
+  - name: "JenaClimate"
+    path: "data/JenaClimate.csv"
+    target_variable: "T"
+    freq: "h"
+    description: "Jena Climate 2009-2016 subsampled to hourly, 7 meteorological variables"
+    known_causal_chain:
+      # Thermodynamic causal chain (user-specified):
+      # Wind affects local pressure (Bernoulli / synoptic-scale association).
+      # Pressure drives adiabatic temperature changes.
+      # Temperature bounds and drives dewpoint.
+      # Dewpoint determines relative humidity.
+      # max_wv is treated as exogenous (turbulent forcing, no modelled parents).
+      - cause: "wv"
+        effects: ["p"]
+        description: "Wind speed weakly associated with pressure systems"
+      - cause: "wd"
+        effects: ["p"]
+        description: "Wind direction weakly associated with pressure gradients"
+      - cause: "p"
+        effects: ["T"]
+        description: "Pressure changes drive adiabatic temperature changes"
+      - cause: "T"
+        effects: ["Tdew"]
+        description: "Temperature sets upper bound on dewpoint (T >= Tdew always)"
+      - cause: "Tdew"
+        effects: ["rh"]
+        description: "Dewpoint directly determines relative humidity given temperature"
+
+  - name: "Electricity"
+    path: "data/electricity.csv"
+    target_variable: "MT_001"
+    freq: "h"
+    description: "321 electricity clients - weak inter-client causal structure, used as control"
+    known_causal_chain: null
+
+intervention_types:
+  - name: "step"
+    description: "Permanent step change at time t"
+    magnitudes: [0.05, 0.1, 0.2, 0.5]
+  - name: "pulse"
+    description: "Temporary shock for k timesteps"
+    magnitudes: [0.1, 0.2]
+    durations: [6, 12, 24]
+  - name: "counterfactual_removal"
+    description: "Hold one variable constant from time t onward"
+    magnitudes: [0.0]  # zero out (variable is frozen, not zeroed)
+
+models:
+  - name: "VAR"
+    type: "classical"
+    source: "statsmodels"
+  - name: "DLinear"
+    type: "deep_learning"
+    source: "TSlib"
+  - name: "PatchTST"
+    type: "deep_learning"
+    source: "TSlib"
+  - name: "iTransformer"
+    type: "deep_learning"
+    source: "TSlib"
+
+evaluation:
+  seq_len: 96
+  pred_len: 96
+  intervention_time_ratio: 0.5  # intervene at midpoint of input
+  num_samples: 200  # number of test windows to evaluate
+  seed: 42
+
+output_dir: "results"

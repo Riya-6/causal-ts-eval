@@ -1,0 +1,80 @@
+# ── Python ──────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.whl
+.Python
+pip-wheel-metadata/
+
+# ── Virtual environments ─────────────────────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+.env
+
+# ── Testing & coverage ───────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+*.lcov
+coverage.xml
+
+# ── Type checking / linting ──────────────────────────────────────────────────
+.mypy_cache/
+.ruff_cache/
+
+# ── Jupyter notebooks ────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# ── Model checkpoints ────────────────────────────────────────────────────────
+checkpoints/
+*.pt
+*.joblib
+
+# ── Data files (auto-downloaded, do not commit) ──────────────────────────────
+data/
+*.csv
+*.h5
+*.hdf5
+*.npy
+*.npz
+
+# ── Results & figures (generated, do not commit) ────────────────────────────
+results/
+figures/
+*.log
+*.png
+*.pdf
+
+# ── Claude Code internals (do not expose) ───────────────────────────────────
+.claude/
+
+# ── Paper drafts / private writing ──────────────────────────────────────────
+.paper/
+paper/
+
+# ── IDE / editor ────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# ── OS artefacts ────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Secrets / credentials ────────────────────────────────────────────────────
+*.env
+.env.*
+secrets.yaml
+credentials.json
